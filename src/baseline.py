@@ -1,4 +1,5 @@
 import csv
+import mlflow
 
 
 def load_latencies(filepath):
@@ -19,13 +20,28 @@ def detect_spikes(rows, multiplier=2.0):
     for timestamp, latency in rows:
         if latency > threshold:
             flagged.append((timestamp, latency, round(threshold, 2)))
-    return average, flagged
+    return average, threshold, flagged
 
 
 if __name__ == "__main__":
-    data = load_latencies("data/latency.csv")
-    avg, anomalies = detect_spikes(data)
+    multiplier = 1.5
+    data_path = "data/latency.csv"
+
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_experiment("latency-baseline-experiments")
+
+    data = load_latencies(data_path)
+    avg, threshold, anomalies = detect_spikes(data, multiplier=multiplier)
+
+    with mlflow.start_run(run_name="tighter-multiplier-1.5"):
+        mlflow.log_param("multiplier", multiplier)
+        mlflow.log_param("data_path", data_path)
+        mlflow.log_metric("average_latency_ms", round(avg, 2))
+        mlflow.log_metric("threshold_ms", round(threshold, 2))
+        mlflow.log_metric("flagged_count", len(anomalies))
+
     print(f"Average latency: {avg:.2f} ms")
+    print(f"Threshold: {threshold:.2f} ms")
     print("Flagged rows (timestamp, latency_ms, threshold_ms):")
     for item in anomalies:
         print(" ", item)
