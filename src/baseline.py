@@ -22,6 +22,31 @@ def detect_spikes(rows, multiplier=2.0):
             flagged.append((timestamp, latency, round(threshold, 2)))
     return average, threshold, flagged
 
+def detect_rolling_spikes(rows, window=3, multiplier=1.5):
+    """Flag points that exceed `multiplier * median` of the prior `window` values."""
+    if window < 1:
+        raise ValueError("window must be at least 1")
+
+    flagged = []
+    history = []
+
+    for timestamp, latency in rows:
+        if len(history) >= window:
+            recent = sorted(history[-window:])
+            mid = window // 2
+            if window % 2 == 1:
+                median = recent[mid]
+            else:
+                median = (recent[mid - 1] + recent[mid]) / 2.0
+
+            threshold = median * multiplier
+            if latency > threshold:
+                flagged.append((timestamp, latency, round(threshold, 2)))
+
+        history.append(latency)
+
+    return flagged
+
 
 def run_experiment(multiplier=2.0, run_name="average-multiplier-baseline", data_path="data/latency.csv"):
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
