@@ -23,17 +23,14 @@ def detect_spikes(rows, multiplier=2.0):
     return average, threshold, flagged
 
 
-if __name__ == "__main__":
-    multiplier = 1.5
-    data_path = "data/latency.csv"
-
+def run_experiment(multiplier=2.0, run_name="average-multiplier-baseline", data_path="data/latency.csv"):
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment("latency-baseline-experiments")
 
     data = load_latencies(data_path)
     avg, threshold, anomalies = detect_spikes(data, multiplier=multiplier)
 
-    with mlflow.start_run(run_name="tighter-multiplier-1.5"):
+    with mlflow.start_run(run_name=run_name):
         mlflow.log_param("multiplier", multiplier)
         mlflow.log_param("data_path", data_path)
         mlflow.log_metric("average_latency_ms", round(avg, 2))
@@ -45,3 +42,7 @@ if __name__ == "__main__":
     print("Flagged rows (timestamp, latency_ms, threshold_ms):")
     for item in anomalies:
         print(" ", item)
+
+
+if __name__ == "__main__":
+    run_experiment(multiplier=1.5, run_name="tighter-multiplier-1.5")
