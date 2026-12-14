@@ -47,6 +47,32 @@ def detect_rolling_spikes(rows, window=3, multiplier=1.5):
 
     return flagged
 
+def run_rolling_experiment(
+    window=3,
+    multiplier=1.5,
+    run_name="rolling-median-w3-m1.5",
+    data_path="data/latency.csv",
+):
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_experiment("latency-baseline-experiments")
+
+    data = load_latencies(data_path)
+    anomalies = detect_rolling_spikes(data, window=window, multiplier=multiplier)
+
+    with mlflow.start_run(run_name=run_name):
+        mlflow.log_param("detector", "rolling_median")
+        mlflow.log_param("window", window)
+        mlflow.log_param("multiplier", multiplier)
+        mlflow.log_param("data_path", data_path)
+        mlflow.log_metric("rolling_flagged_count", len(anomalies))
+
+    print(f"Detector: rolling_median (window={window}, multiplier={multiplier})")
+    print("Flagged rows (timestamp, latency_ms, threshold_ms):")
+    for item in anomalies:
+        print(" ", item)
+
+
+
 
 def run_experiment(multiplier=2.0, run_name="average-multiplier-baseline", data_path="data/latency.csv"):
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
@@ -70,4 +96,4 @@ def run_experiment(multiplier=2.0, run_name="average-multiplier-baseline", data_
 
 
 if __name__ == "__main__":
-    run_experiment(multiplier=1.5, run_name="tighter-multiplier-1.5")
+    run_rolling_experiment()
